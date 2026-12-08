@@ -134,22 +134,10 @@ let t; addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>cbs.forEa
 .gb .board .cell b{font-weight:var(--cds-font-weight-medium);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gb .board .cell span{color:var(--color-fg-muted)}
 .gb .heat td.h{text-align:right}
-.gb .h1row{display:flex;align-items:center;justify-content:space-between;gap:var(--cds-gap-sm);flex-wrap:wrap}
-.gb .dl{position:relative}
-.gb .dl>summary{list-style:none;cursor:pointer;font:inherit;font-size:var(--cds-font-size-caption);padding:6px 12px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-surface,transparent);color:var(--color-fg);white-space:nowrap}
-.gb .dl>summary::-webkit-details-marker{display:none}
-.gb .dl>summary:hover{background:var(--color-surface-hover,rgba(127,127,127,.08))}
-.gb .dl .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:220px;background:var(--color-bg);border:1px solid var(--color-border);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column}
-.gb .dl .menu button{all:unset;cursor:pointer;padding:7px 10px;border-radius:6px;font-size:var(--cds-font-size-caption);color:var(--color-fg)}
-.gb .dl .menu button:hover,.gb .dl .menu button:focus-visible{background:var(--color-surface-hover,rgba(127,127,127,.1))}
-.gb .dl .menu button.all{font-weight:var(--cds-font-weight-medium)}
-.gb .dl .menu hr{border:0;border-top:1px solid var(--color-border);margin:4px 0}
-.gb .dl .msg{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);padding:4px 10px 2px}
 </style>
 <div class="gb">
  <header>
-  <div class="h1row"><h1>Gator Boys League Dashboard</h1>
-   <details class="dl" id="dl"><summary>⬇ Download data</summary><div class="menu" id="dl-menu"></div></details></div>
+  <h1>Gator Boys League Dashboard</h1>
   <p class="take" id="takeaway"><span data-source="headline" data-field="leader" data-row="0" class="dash-skeleton">—</span> leads 2026 at <span data-source="headline" data-field="leader_record" data-row="0">—</span> and has a <span data-source="headline" data-field="leader_odds" data-row="0">—</span> chance at the playoffs; <span data-source="headline" data-field="defending" data-row="0">—</span> is the defending champ. Champions since 2014; stats 2016–2026 from ESPN.</p>
  </header>
  <nav class="tabs" role="tablist">
@@ -1170,39 +1158,8 @@ let t; addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>cbs.forEa
       {text: r => `${r.adds} adds · ${r.trades} trades`, tip: r => `${GB.esc(r.owner)}<br>${r.adds} adds and ${r.trades} trades over ${r.seasons} seasons`});
   };
   dash.onData(GB.redraw);
-  // download data
-  (() => {
-    const DS = [['seasons','seasons.csv','Season records'],['weekly','weekly_scores.csv','Weekly scores'],['results','results_2026.csv','2026 results'],['schedule','schedule_2026.csv','2026 schedule'],['h2h','head_to_head.csv','Head-to-head'],['streaks','h2h_streaks.csv','Rivalry streaks'],['champs','championships.csv','Championships'],['notable','notable_games.csv','Notable games'],['draft','draft_picks.csv','Draft picks'],['managers','managers.csv','Manager stats'],['trades','trades.csv','Trades'],['pickups','top_pickups.csv','Top pickups'],['moves','moves_2026.csv','2026 moves']];
-    const menu = document.getElementById('dl-menu'), det = document.getElementById('dl'); if (!menu) return;
-    const csvOf = id => { const d = dash.data(id); if (d.status !== 'ok' || !d.data.length) return null;
-      const cols = Object.keys(d.data[0]), q = v => { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-      return [cols.join(',')].concat(d.data.map(r => cols.map(c => q(r[c])).join(','))).join('\n') + '\n'; };
-    const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-    const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-    const zip = files => { const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
-      const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)), dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate());
-      files.forEach(([name, text]) => { const nb = enc.encode(name), db = enc.encode(text), c = crc(db);
-        const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, c, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
-        parts.push(new Uint8Array(h.buffer), nb, db);
-        const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint16(12, dt, true); e.setUint16(14, dd, true); e.setUint32(16, c, true); e.setUint32(20, db.length, true); e.setUint32(24, db.length, true); e.setUint16(28, nb.length, true); e.setUint32(42, off, true);
-        cen.push(new Uint8Array(e.buffer), nb); off += 30 + nb.length + db.length; });
-      const csz = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, csz, true); end.setUint32(16, off, true);
-      return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], {type: 'application/zip'}); };
-    let dlApi; const getApi = () => dlApi ??= (window.claude?.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null));
-    getApi();
-    const msg = t => { let m = menu.querySelector('.msg'); if (!m) { m = document.createElement('div'); m.className = 'msg'; menu.append(m); } m.textContent = t; };
-    const save = async (filename, blob) => { const api = await getApi();
-      if (api) { try { await api.save({filename, data: blob}); return; } catch (e) { if (e?.code === 'declined' || e?.code === 'dismissed') return; } }
-      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
-    const stamp = () => new Date().toISOString().slice(0, 10);
-    const add = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', async () => { try { await fn(); det.open = false; } catch (e) { msg('Download didn’t start — try again.'); } }); menu.append(b); };
-    add('Everything (.zip of all CSVs)', 'all', () => { const f = DS.map(([id, fn]) => [fn, csvOf(id)]).filter(x => x[1]); if (!f.length) throw 0; return save(`gator-boys-data-${stamp()}.zip`, zip(f)); });
-    menu.append(document.createElement('hr'));
-    DS.forEach(([id, fn, label]) => add(label + ' (.csv)', '', () => { const t = csvOf(id); if (!t) throw 0; return save(fn, new Blob([t], {type: 'text/csv'})); }));
-    document.addEventListener('click', e => { if (det.open && !det.contains(e.target)) det.open = false; });
-  })();
 
   ['sel-week', 'sel-pf'].forEach(id => document.getElementById(id).addEventListener('change', () => { weekChart(); pfChart(); }));
 })();
 </script>
-<div class="site-foot">Data from ESPN Fantasy · updated Dec 3, 2026</div></body></html>
+<div class="site-foot">Data from ESPN Fantasy · updated Dec 8, 2026</div></body></html>
